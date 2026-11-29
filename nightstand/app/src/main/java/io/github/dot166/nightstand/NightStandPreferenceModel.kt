@@ -1,11 +1,9 @@
 package io.github.dot166.nightstand
 
-import android.R
 import dev.patrickgold.jetpref.datastore.annotations.Preferences
 import dev.patrickgold.jetpref.datastore.jetprefDataStoreOf
 import dev.patrickgold.jetpref.datastore.model.PreferenceMigrationEntry
 import dev.patrickgold.jetpref.datastore.model.PreferenceModel
-import io.github.dot166.jlib.app.JLibPreferenceModel
 
 val nightStandPreferenceStore = jetprefDataStoreOf(NightStandPreferenceModel::class)
 
