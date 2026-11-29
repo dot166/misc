@@ -70,15 +70,6 @@ internal class PeriodicCallbackModel(context: Context) {
     }
 
     /**
-     * @param runnable to be called every midnight
-     */
-    fun addMidnightCallback(runnable: Runnable) {
-        // Callbacks *can* occur early so pad in an extra 100ms on the midnight callback to ensure
-        // the sampled wallclock time reflects the subsequent day.
-        addPeriodicCallback(runnable, Period.MIDNIGHT, 100L)
-    }
-
-    /**
      * @param runnable to be called periodically
      */
     private fun addPeriodicCallback(runnable: Runnable, period: Period, offset: Long) {

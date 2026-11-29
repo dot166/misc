@@ -4,47 +4,15 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.annotation.SuppressLint
-import android.graphics.drawable.Icon
 import android.view.View
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.Interpolator
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon as ComposeIcon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.core.graphics.toColorInt
-import androidx.core.graphics.drawable.toBitmap
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.lifecycle.setViewTreeViewModelStoreOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import io.github.dot166.jlib.compose.JLibAppTheme
 import io.github.dot166.nightstand.Utils.addMinuteCallback
-import io.github.dot166.nightstand.Utils.dimClockView
 import io.github.dot166.nightstand.Utils.enforceMainLooper
 import io.github.dot166.nightstand.Utils.getAlphaAnimator
 import io.github.dot166.nightstand.Utils.getScaleAnimator
 import io.github.dot166.nightstand.Utils.removePeriodicCallback
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlin.math.min
 
 /**
@@ -70,14 +38,10 @@ class MoveScreensaverRunnable(
     /** Tracks the currently executing animation if any; used to gracefully stop the animation.  */
     private var mActiveAnimator: Animator? = null
 
-    private val mCalendarModel: CalendarModel = CalendarModel(stand)
-    val prefs by nightStandPreferenceStore
-    private val clockColorRefresh = MutableStateFlow(0)
-
     /**
      * Start or restart the random movement of the saver view within the content view.
      */
-    @SuppressLint("NotifyDataSetChanged")
+    @SuppressLint("NotifyDataSetChanged", "FlowOperatorInvokedInComposition")
     fun start() {
         // Stop any existing animations or callbacks.
         stop()
@@ -85,119 +49,11 @@ class MoveScreensaverRunnable(
         // Reset the alpha to 0 so saver view will be randomly positioned within the new bounds.
         mSaverView.setAlpha(0f)
 
-        mCalendarModel.startPolling()
-        val mediaFlow = callbackFlow {
-            val mediaListener = MediaListener(stand) {
-                trySend(getMediaInfo(it))
-            }
-            mediaListener.onResume()
-            awaitClose { mediaListener.onPause() }
-        }
-        mSaverView.findViewById<ComposeView>(R.id.compose).setContentCompat {
-            val events by mCalendarModel.events.collectAsStateWithLifecycle()
-            val mediaInfo by mediaFlow.collectAsStateWithLifecycle(null)
-            val nightModeEnabled by prefs.nightMode.screensaverNightMode.asFlow()
-                .collectAsStateWithLifecycle()
-            val nightModeDnd by prefs.nightMode.screensaverNightModeDnd.asFlow()
-                .collectAsStateWithLifecycle()
-            val dayColor by prefs.clock.screensaverClockColor.asFlow()
-                .collectAsStateWithLifecycle()
-            val nightColor by prefs.nightMode.screensaverClockNightModeColor.asFlow()
-                .collectAsStateWithLifecycle()
-            val brightness by prefs.nightMode.screensaverNightModeBrightness.asFlow()
-                .collectAsStateWithLifecycle()
-            val colorRefresh by clockColorRefresh.collectAsStateWithLifecycle()
-            val contentColor = remember(
-                nightModeEnabled,
-                nightModeDnd,
-                dayColor,
-                nightColor,
-                brightness,
-                colorRefresh,
-            ) {
-                Color(Utils.getClockColorFilter(nightModeEnabled, mSaverView).toColorInt())
-            }
-            JLibAppTheme {
-                CompositionLocalProvider(LocalContentColor provides contentColor) {
-                    Column {
-                        if (events.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.no_events_found_in_android_system)
-                            )
-                        } else {
-                            LazyColumn(
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                items(events, key = { it.id }) { event ->
-                                    Text(event.toString())
-                                }
-                            }
-                        }
-
-                        mediaInfo?.let { info ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                val ctx = LocalContext.current
-                                val iconBitmap = remember(info.icon) {
-                                    info.icon.loadDrawable(ctx)?.toBitmap()?.asImageBitmap()
-                                }
-                                if (iconBitmap != null) {
-                                    ComposeIcon(
-                                        bitmap = iconBitmap,
-                                        contentDescription = null,
-                                    )
-                                }
-                                Text(
-                                    text = info.title.toString()
-                                )
-                            }
-                            Text(
-                                text = info.subtitle.toString()
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
         // Execute the position updater runnable to choose the first random position of saver view.
         run()
 
         // Schedule callbacks every minute to adjust the position of mSaverView.
         addMinuteCallback(this, -FADE_TIME)
-    }
-
-    data class MediaInfo(val title: CharSequence, val subtitle: CharSequence, val icon: Icon)
-
-    fun getMediaInfo(media: MediaListener): MediaInfo? {
-        val tracking = media.tracking ?: return null
-        val title = tracking.info.title ?: return null
-
-        val sbn = tracking.sbn
-        val icon = sbn.notification.smallIcon ?: Icon.createWithResource(stand, R.drawable.ic_music_note)
-
-        val mediaInfo = tracking.info
-        val subtitle = mediaInfo.artist?.takeIf { it.isNotEmpty() }
-            ?: sbn?.getAppName(stand)
-            ?: stand.getAppName(tracking.packageName)
-        return MediaInfo(
-            icon = icon,
-            title = title,
-            subtitle = subtitle,
-        )
-    }
-
-    // tmp function for interop
-    fun ComposeView.setContentCompat(content: @Composable () -> Unit) {
-        // Set composition strategy
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-
-        // Inject dependencies normally added by appcompat activities
-        setViewTreeLifecycleOwner(stand)
-        setViewTreeViewModelStoreOwner(stand)
-        setViewTreeSavedStateRegistryOwner(stand)
-
-        // Set content composable
-        setContent(content)
     }
 
     /**
@@ -211,13 +67,6 @@ class MoveScreensaverRunnable(
             mActiveAnimator!!.end()
             mActiveAnimator = null
         }
-        mCalendarModel.stopPolling()
-    }
-
-    private fun dimClockViews(dim: Boolean) {
-        dimClockView(dim, mSaverView.findViewById(R.id.digital_clock))
-        dimClockView(dim, mSaverView.findViewById(R.id.date_container))
-        clockColorRefresh.value++
     }
 
     @SuppressLint("NotifyDataSetChanged")
@@ -244,7 +93,7 @@ class MoveScreensaverRunnable(
             mActiveAnimator!!.addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationStart(animation: Animator) {
                     // Re-dim the display in case DnD has been enabled and we're following it.
-                    dimClockViews(prefs.nightMode.screensaverNightMode.get())
+                    stand.clockColorRefresh.value++
                 }
             })
         } else {
@@ -274,7 +123,7 @@ class MoveScreensaverRunnable(
                     mSaverView.x = newX
                     mSaverView.y = newY
                     // Re-dim the display in case DnD has been enabled and we're following it.
-                    dimClockViews(prefs.nightMode.screensaverNightMode.get())
+                    stand.clockColorRefresh.value++
                 }
             })
 
