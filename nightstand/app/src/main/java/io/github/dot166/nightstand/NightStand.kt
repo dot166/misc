@@ -44,8 +44,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.toColorInt
+import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.launcher3.nexus.bottombar.lawnchair.util.broadcastReceiverFlow
+import io.github.dot166.jlib.app.CalendarModel
 import io.github.dot166.jlib.compose.JLibAppTheme
 import io.github.dot166.nightstand.Utils.get12ModeFormat
 import io.github.dot166.nightstand.Utils.get24ModeFormat
@@ -217,7 +219,7 @@ class NightStand : DreamServiceCompat() {
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 items(events, key = { it.id }) { event ->
-                                    Text(event.toString())
+                                    Text(event.asString())
                                 }
                             }
                         }
@@ -255,6 +257,30 @@ class NightStand : DreamServiceCompat() {
         isInteractive = false
         isFullscreen = true
         startPositionUpdater()
+    }
+
+    @Composable
+    private fun CalendarModel.Event.asString(): String {
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = start.toEpochMilli()
+        }
+
+        val endCal = Calendar.getInstance().apply {
+            timeInMillis = end.toEpochMilli()
+        }
+
+        val fmt = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(LocalLocale.current.platformLocale, "HH:mm:ss dd-MM-yyyy"), LocalLocale.current.platformLocale)
+        val durationStr: String = if (allDay && cal.get(Calendar.DAY_OF_YEAR)+1 == endCal.get(Calendar.DAY_OF_YEAR) && (cal.get(Calendar.YEAR) == endCal.get(Calendar.YEAR) || cal.get(Calendar.YEAR)+1 == endCal.get(Calendar.YEAR))) {
+            stringResource(R.string.all_day)
+        } else {
+            stringResource(R.string.until, fmt.format(endCal.time))
+        }
+        return stringResource(
+            R.string.event_str_main,
+            title,
+            fmt.format(cal.time),
+            durationStr
+        )
     }
 
     @Composable
