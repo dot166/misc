@@ -25,8 +25,6 @@ pub enum Device {
     Cheetah, //cheetah (Pixel 7 Pro)
     Panther, //panther (Pixel 7)
     Bluejay, //bluejay (Pixel 6a)
-    Raven, //raven (Pixel 6 Pro)
-    Oriole, //oriole (Pixel 6)
     SdkPhone64X8664, //sdk_phone64_x86_64 (Emulator for x86_64/amd64 pc)
 }
 
@@ -52,8 +50,6 @@ impl Display for Device {
             Self::Cheetah => f.write_str("cheetah"),
             Self::Panther => f.write_str("panther"),
             Self::Bluejay => f.write_str("bluejay"),
-            Self::Raven => f.write_str("raven"),
-            Self::Oriole => f.write_str("oriole"),
             Self::SdkPhone64X8664 => f.write_str("sdk_phone64_x86_64"),
         }
     }
@@ -80,8 +76,6 @@ pub fn get_device(device: String) -> Device {
         "cheetah" => Device::Cheetah,
         "panther" => Device::Panther,
         "bluejay" => Device::Bluejay,
-        "raven" => Device::Raven,
-        "oriole" => Device::Oriole,
         "sdk_phone64_x86_64" => Device::SdkPhone64X8664,
         _=>panic!("Device {} is currently unsupported by this script, please check https://grapheneos.org/build for manual build instructions", device),
     }
@@ -112,8 +106,6 @@ pub fn build_aosp(device: Device) {
         Device::Cheetah=>build_args = "vendorbootimage vendorkernelbootimage target-files-package otatools-package",
         Device::Panther=>build_args = "vendorbootimage vendorkernelbootimage target-files-package otatools-package",
         Device::Bluejay=>build_args = "vendorbootimage target-files-package otatools-package",
-        Device::Raven=>build_args = "vendorbootimage target-files-package otatools-package",
-        Device::Oriole=>build_args = "vendorbootimage target-files-package otatools-package",
         Device::SdkPhone64X8664=>build_args = "",
     }
     let pixel_args = format!("script/finalize.sh && script/generate-release.sh {} $BUILD_NUMBER", device);
