@@ -983,10 +983,14 @@ fn main() -> Result<()> {
                 if repo == "jOS-Updates" {
                     for build in &builds {
                         let device = get_device(build.to_string());
-                        let status = fs::copy(format!("{}{}-stable", format!(
-                            "../../grapheneos/releases/{}/release-{}-{}/",
-                            tag_name, device, tag_name
-                        ), device), format!("devices/{}-stable", device));
+                        let status = Command::new("cp")
+                            .arg("-T")
+                            .arg(format!("{}{}-stable", format!(
+                                "../../grapheneos/releases/{}/release-{}-{}/",
+                                tag_name, device, tag_name
+                            ), device))
+                            .arg(format!("devices/{}-stable", device))
+                            .status();
 
                         if status.is_err() {
                             panic!(
@@ -996,16 +1000,14 @@ fn main() -> Result<()> {
                             );
                         }
 
-                        let device_dir = format!("devices/{}", device);
-                        if fs::exists(device_dir.clone())? {
-                            fs::remove_dir(device_dir.clone())?;
-                        }
-                        fs::create_dir(device_dir.clone())?;
-
-                        let status = fs::copy(format!("{}{}-ota_update-{}.zip", format!(
-                            "../../grapheneos/releases/{}/release-{}-{}/",
-                            tag_name, device, tag_name
-                        ), device, tag_name), format!("{}/{}-ota_update-{}.zip", device_dir, device, tag_name));
+                        let status = Command::new("cp")
+                            .arg("-T")
+                            .arg(format!("{}{}-ota_update-{}.zip", format!(
+                                "../../grapheneos/releases/{}/release-{}-{}/",
+                                tag_name, device, tag_name
+                            ), device, tag_name))
+                            .arg(format!("devices/{}/{}-ota_update-{}.zip", device, device, tag_name))
+                            .status();
 
                         if status.is_err() {
                             panic!(
@@ -1014,10 +1016,14 @@ fn main() -> Result<()> {
                                 status.unwrap_err()
                             );
                         }
-                        let status = fs::copy(format!("{}{}-install-{}.zip", format!(
-                            "../../grapheneos/releases/{}/release-{}-{}/",
-                            tag_name, device, tag_name
-                        ), device, tag_name), format!("{}/{}-install-{}.zip", device_dir, device, tag_name));
+                        let status = Command::new("cp")
+                            .arg("-T")
+                            .arg(format!("{}{}-install-{}.zip", format!(
+                                "../../grapheneos/releases/{}/release-{}-{}/",
+                                tag_name, device, tag_name
+                            ), device, tag_name))
+                            .arg(format!("devices/{}/{}-install-{}.zip", device, device, tag_name))
+                            .status();
 
                         if status.is_err() {
                             panic!(
@@ -1029,9 +1035,9 @@ fn main() -> Result<()> {
 
                         let status = Command::new("split")
                             .arg("-b")
-                            .arg("50M")
-                            .arg(format!("{}/{}-ota_update-{}.zip", device_dir, device, tag_name))
-                            .arg(format!("{}/{}-ota_update-{}.zip.chunk_", device_dir, device, tag_name))
+                            .arg("500M")
+                            .arg(format!("devices/{}/{}-ota_update-{}.zip", device, device, tag_name))
+                            .arg(format!("devices/{}/{}-ota_update-{}.zip.chunk_", device, device, tag_name))
                             .status();
 
                         if status.is_err() {
@@ -1044,9 +1050,9 @@ fn main() -> Result<()> {
 
                         let status = Command::new("split")
                             .arg("-b")
-                            .arg("50M")
-                            .arg(format!("{}/{}-install-{}.zip", device_dir, device, tag_name))
-                            .arg(format!("{}/{}-install-{}.zip.chunk_", device_dir, device, tag_name))
+                            .arg("500M")
+                            .arg(format!("devices/{}/{}-install-{}.zip", device, device, tag_name))
+                            .arg(format!("devices/{}/{}-install-{}.zip.chunk_", device, device, tag_name))
                             .status();
 
                         if status.is_err() {
@@ -1059,7 +1065,7 @@ fn main() -> Result<()> {
 
                         let status = Command::new("rm")
                             .arg("-rf")
-                            .arg(format!("{}/{}-ota_update-{}.zip", device_dir, device, tag_name))
+                            .arg(format!("devices/{}/{}-ota_update-{}.zip", device, device, tag_name))
                             .status();
 
                         if status.is_err() {
@@ -1071,7 +1077,7 @@ fn main() -> Result<()> {
                         }
                         let status = Command::new("rm")
                             .arg("-rf")
-                            .arg(format!("{}/{}-install-{}.zip", device_dir, device, tag_name))
+                            .arg(format!("devices/{}/{}-install-{}.zip", device, device, tag_name))
                             .status();
 
                         if status.is_err() {
@@ -1092,7 +1098,7 @@ fn main() -> Result<()> {
                     let status = Command::new("git")
                         .arg("commit")
                         .arg("-m")
-                        .arg(tag_name)
+                        .arg("add new version information")
                         .status();
 
                     if status.is_err() {
