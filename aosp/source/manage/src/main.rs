@@ -989,100 +989,12 @@ fn main() -> Result<()> {
                                 "../../grapheneos/releases/{}/release-{}-{}/",
                                 tag_name, device, tag_name
                             ), device))
-                            .arg(format!("devices/{}-stable", device))
+                            .arg(format!("{}-stable", device))
                             .status();
 
                         if status.is_err() {
                             panic!(
                                 "Error copying stable release for {}: {}",
-                                device,
-                                status.unwrap_err()
-                            );
-                        }
-
-                        let status = Command::new("cp")
-                            .arg("-T")
-                            .arg(format!("{}{}-ota_update-{}.zip", format!(
-                                "../../grapheneos/releases/{}/release-{}-{}/",
-                                tag_name, device, tag_name
-                            ), device, tag_name))
-                            .arg(format!("devices/{}/{}-ota_update-{}.zip", device, device, tag_name))
-                            .status();
-
-                        if status.is_err() {
-                            panic!(
-                                "Error copying ota release for {}: {}",
-                                device,
-                                status.unwrap_err()
-                            );
-                        }
-                        let status = Command::new("cp")
-                            .arg("-T")
-                            .arg(format!("{}{}-install-{}.zip", format!(
-                                "../../grapheneos/releases/{}/release-{}-{}/",
-                                tag_name, device, tag_name
-                            ), device, tag_name))
-                            .arg(format!("devices/{}/{}-install-{}.zip", device, device, tag_name))
-                            .status();
-
-                        if status.is_err() {
-                            panic!(
-                                "Error copying install release for {}: {}",
-                                device,
-                                status.unwrap_err()
-                            );
-                        }
-
-                        let status = Command::new("split")
-                            .arg("-b")
-                            .arg("500M")
-                            .arg(format!("devices/{}/{}-ota_update-{}.zip", device, device, tag_name))
-                            .arg(format!("devices/{}/{}-ota_update-{}.zip.chunk_", device, device, tag_name))
-                            .status();
-
-                        if status.is_err() {
-                            panic!(
-                                "Error splitting ota release for {}: {}",
-                                device,
-                                status.unwrap_err()
-                            );
-                        }
-
-                        let status = Command::new("split")
-                            .arg("-b")
-                            .arg("500M")
-                            .arg(format!("devices/{}/{}-install-{}.zip", device, device, tag_name))
-                            .arg(format!("devices/{}/{}-install-{}.zip.chunk_", device, device, tag_name))
-                            .status();
-
-                        if status.is_err() {
-                            panic!(
-                                "Error splitting install release for {}: {}",
-                                device,
-                                status.unwrap_err()
-                            );
-                        }
-
-                        let status = Command::new("rm")
-                            .arg("-rf")
-                            .arg(format!("devices/{}/{}-ota_update-{}.zip", device, device, tag_name))
-                            .status();
-
-                        if status.is_err() {
-                            panic!(
-                                "Error removing ota release for {}: {}",
-                                device,
-                                status.unwrap_err()
-                            );
-                        }
-                        let status = Command::new("rm")
-                            .arg("-rf")
-                            .arg(format!("devices/{}/{}-install-{}.zip", device, device, tag_name))
-                            .status();
-
-                        if status.is_err() {
-                            panic!(
-                                "Error removing install release for {}: {}",
                                 device,
                                 status.unwrap_err()
                             );
@@ -1116,89 +1028,120 @@ fn main() -> Result<()> {
                             status.unwrap_err()
                         );
                     }
-                } else if repo == "platform_manifest" {
-                    let status = Command::new("git")
-                        .arg("checkout")
-                        .arg("-B")
-                        .arg("tmp")
-                        .status();
+
+                    let mut release = Command::new("gh");
+                    release.arg("release")
+                        .arg("create")
+                        .arg(tag_name)
+                        .arg("--latest=true")
+                        .arg("--notes-file")
+                        .arg("./release-notes.txt");
+
+                    for build in &builds {
+                        let device = get_device(build.to_string());
+                        release.arg(format!("{}{}-ota_update-{}.zip", format!(
+                            "../../grapheneos/releases/{}/release-{}-{}/",
+                            tag_name, device, tag_name
+                        ), device, tag_name))
+                            .arg(format!("{}{}-install-{}.zip", format!(
+                                "../../grapheneos/releases/{}/release-{}-{}/",
+                                tag_name, device, tag_name
+                            ), device, tag_name));
+                    }
+
+                    let status = release.status();
 
                     if status.is_err() {
                         panic!(
-                            "Error checking out tmp branch for {}: {}",
-                            repo,
+                            "Error creating release: {}",
                             status.unwrap_err()
                         );
                     }
+                } else {
+                    if repo == "platform_manifest" {
+                        let status = Command::new("git")
+                            .arg("checkout")
+                            .arg("-B")
+                            .arg("tmp")
+                            .status();
 
-                    let data =
-                        fs::read_to_string(env::current_dir()?.join("default.xml"))?;
-                    let mut from = "heads/".to_string();
-                    let mut to = "tags/".to_string();
-                    from.push_str(&branch);
-                    to.push_str(tag_name);
-                    let new = data.replace(&from, &to);
-                    let status =
-                        fs::write(env::current_dir()?.join("default.xml"), &new);
+                        if status.is_err() {
+                            panic!(
+                                "Error checking out tmp branch for {}: {}",
+                                repo,
+                                status.unwrap_err()
+                            );
+                        }
 
-                    if status.is_err() {
-                        panic!(
-                            "Error updating default.xml for {}: {}",
-                            repo,
-                            status.unwrap_err()
-                        );
+                        let data =
+                            fs::read_to_string(env::current_dir()?.join("default.xml"))?;
+                        let mut from = "heads/".to_string();
+                        let mut to = "tags/".to_string();
+                        from.push_str(&branch);
+                        to.push_str(tag_name);
+                        let new = data.replace(&from, &to);
+                        let status =
+                            fs::write(env::current_dir()?.join("default.xml"), &new);
+
+                        if status.is_err() {
+                            panic!(
+                                "Error updating default.xml for {}: {}",
+                                repo,
+                                status.unwrap_err()
+                            );
+                        }
+
+                        let status = Command::new("git")
+                            .arg("commit")
+                            .arg("default.xml")
+                            .arg("-m")
+                            .arg(tag_name)
+                            .status();
+
+                        if status.is_err() {
+                            panic!(
+                                "Error committing default.xml for {}: {}",
+                                repo,
+                                status.unwrap_err()
+                            );
+                        }
+
+                        let status = Command::new("git")
+                            .arg("push")
+                            .arg("-fu")
+                            .arg("origin")
+                            .arg("tmp")
+                            .status();
+
+                        if status.is_err() {
+                            panic!(
+                                "Error pushing tmp branch for {}: {}",
+                                repo,
+                                status.unwrap_err()
+                            );
+                        }
                     }
-
                     let status = Command::new("git")
-                        .arg("commit")
-                        .arg("default.xml")
+                        .arg("tag")
+                        .arg("-s")
+                        .arg(tag_name)
                         .arg("-m")
                         .arg(tag_name)
                         .status();
 
                     if status.is_err() {
-                        panic!(
-                            "Error committing default.xml for {}: {}",
-                            repo,
-                            status.unwrap_err()
-                        );
+                        panic!("Error tagging {}: {}", repo, status.unwrap_err());
                     }
 
                     let status = Command::new("git")
                         .arg("push")
-                        .arg("-fu")
                         .arg("origin")
-                        .arg("tmp")
+                        .arg(tag_name)
                         .status();
 
                     if status.is_err() {
-                        panic!(
-                            "Error pushing tmp branch for {}: {}",
-                            repo,
-                            status.unwrap_err()
-                        );
+                        panic!("Error pushing tag {}: {}", repo, status.unwrap_err());
                     }
-                }
-                let status = Command::new("git")
-                    .arg("tag")
-                    .arg("-s")
-                    .arg(tag_name)
-                    .arg("-m")
-                    .arg(tag_name)
-                    .status();
-
-                if status.is_err() {
-                    panic!("Error tagging {}: {}", repo, status.unwrap_err());
-                }
-
-                let status = Command::new("git")
-                    .arg("push")
-                    .arg("origin")
-                    .arg(tag_name)
-                    .status();
-
-                if status.is_err() {
-                    panic!("Error pushing tag {}: {}", repo, status.unwrap_err());
                 }
             }
             "default" => {
