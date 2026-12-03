@@ -1,5 +1,5 @@
 use crate::utils::*;
-use std::env;
+use std::{env, fmt};
 use std::fmt::{Display, Formatter};
 use std::io::{Error, ErrorKind};
 use std::process::Command;
@@ -29,9 +29,9 @@ pub enum Device {
 }
 
 impl Display for Device {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Stallion => write!(f, "stallion"),
+            Self::Stallion => f.write_str("stallion"),
             Self::Rango => f.write_str("rango"),
             Self::Mustang => f.write_str("mustang"),
             Self::Blazer => f.write_str("blazer"),

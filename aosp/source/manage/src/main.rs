@@ -1029,7 +1029,7 @@ fn main() -> Result<()> {
 
                         let status = Command::new("split")
                             .arg("-b")
-                            .arg("500M")
+                            .arg("50M")
                             .arg(format!("{}/{}-ota_update-{}.zip", device_dir, device, tag_name))
                             .arg(format!("{}/{}-ota_update-{}.zip.chunk_", device_dir, device, tag_name))
                             .status();
@@ -1044,7 +1044,7 @@ fn main() -> Result<()> {
 
                         let status = Command::new("split")
                             .arg("-b")
-                            .arg("500M")
+                            .arg("50M")
                             .arg(format!("{}/{}-install-{}.zip", device_dir, device, tag_name))
                             .arg(format!("{}/{}-install-{}.zip.chunk_", device_dir, device, tag_name))
                             .status();
