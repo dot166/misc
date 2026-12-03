@@ -1042,11 +1042,7 @@ fn main() -> Result<()> {
                         release.arg(format!("{}{}-ota_update-{}.zip", format!(
                             "../../grapheneos/releases/{}/release-{}-{}/",
                             tag_name, device, tag_name
-                        ), device, tag_name))
-                            .arg(format!("{}{}-install-{}.zip", format!(
-                                "../../grapheneos/releases/{}/release-{}-{}/",
-                                tag_name, device, tag_name
-                            ), device, tag_name));
+                        ), device, tag_name));
                     }
 
                     let status = release.status();
