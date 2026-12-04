@@ -72,7 +72,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk.idsig artifacts/base.apk.idsig
           git clone https://x-access-token:${{ secrets.GH_TOKEN }}@github.com/dot166/apks.git apks
           cd apks
-          ./import-apks.py ../artifacts
+          ./import-apks.py ../artifacts/base.apk
           git add .
           git commit -m "NightStand ${{ env.VERSION }}"
           git push origin
@@ -142,7 +142,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk.idsig artifacts/base.apk.idsig
           git clone https://x-access-token:${{ secrets.GH_TOKEN }}@github.com/dot166/apks.git apks
           cd apks
-          ./import-apks.py ../artifacts
+          ./import-apks.py ../artifacts/base.apk
           git add .
           git commit -m "LibPhone2 Database ${{ env.VERSION }}"
           git push origin
