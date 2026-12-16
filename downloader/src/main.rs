@@ -418,7 +418,7 @@ fn get_album_name(id: i32, name: String) -> String {
 
 fn get_album_art(id: i32, url: String) -> String {
     if is_in_unhappy_refrain(id) {
-        "https://static.vocadb.net/img/Album/mainOrig/79.jpg?v=27".to_string()
+        "https://static.vocadb.net/img/Album/mainOrig/79-22.jpg".to_string()
     } else if id == 1032 {
         "https://nicovideo.cdn.nimg.jp/thumbnails/6666016/6666016".to_string() // vocadb has a broken thumbnail for ロミオとシンデレラ, so provide our own
     } else if id == 299484 {
